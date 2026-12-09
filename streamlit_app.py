@@ -160,7 +160,7 @@ secret_names, secrets_problem = load_secrets()
 
 # --- session state ---------------------------------------------------------
 if "history" not in st.session_state:
-    st.session_state.history = []  # list of (role, text)
+    st.session_state.history = []  # list of (role, text, devanagari, source)
 if "greeting" not in st.session_state:
     st.session_state.greeting = random.choice(GREETINGS)
 if "wins" not in st.session_state:
@@ -215,10 +215,20 @@ clicked = example_buttons(st.sidebar, "side") or clicked
 
 
 # --- chat ------------------------------------------------------------------
-def show(role: str, text: str):
+DEBUG = st.query_params.get("debug") == "1"  # add ?debug=1 to the URL to see which model answered
+
+with st.sidebar:
+    show_deva = st.toggle("Also show Marathi script (मराठी)", value=False)
+
+
+def show(role: str, text: str, deva: str = "", source: str = ""):
     with st.chat_message(role, avatar="😄" if role == "user" else "🦜"):
         if role == "assistant":
             st.code(text, language="text")  # code blocks come with a copy button
+            if show_deva and deva:
+                st.markdown(f"**{deva}**")
+            if DEBUG and source:
+                st.caption(f"via {source}")
         else:
             st.write(text)
 
@@ -231,15 +241,18 @@ def celebrate():
         st.balloons()  # a bigger party for the first one and every 5th
 
 
-for role, text in st.session_state.history:
-    show(role, text)
+for role, text, deva, source in st.session_state.history:
+    show(role, text, deva, source)
 
 prompt = st.chat_input("Type Hinglish here...") or clicked
 if prompt:
     show("user", prompt)
     with st.spinner("Thinking in Marathi... 🤔"):
-        answer, ok = T.respond_with_status(prompt)
-    show("assistant", answer)
-    st.session_state.history += [("user", prompt), ("assistant", answer)]
-    if ok:
+        result = T.respond_full(prompt)
+    show("assistant", result["text"], result["devanagari"], result["source"])
+    st.session_state.history += [
+        ("user", prompt, "", ""),
+        ("assistant", result["text"], result["devanagari"], result["source"]),
+    ]
+    if result["ok"]:
         celebrate()
