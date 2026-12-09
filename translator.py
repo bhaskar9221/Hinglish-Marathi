@@ -60,35 +60,35 @@ PROVIDERS = {
     },
     # Any other OpenAI-compatible service, configured purely through variables.
     "custom": {
-        "base_url": os.getenv("CUSTOM_BASE_URL", ""),
+        "base_url": "",  # read from CUSTOM_BASE_URL at call time
         "key_env": "CUSTOM_API_KEY",
         "model_env": "CUSTOM_MODEL",
         "default_model": "",
     },
 }
-PROVIDER_ORDER = [
-    p.strip()
-    for p in os.getenv("PROVIDER_ORDER", "gemini,groq,openrouter,custom").split(",")
-    if p.strip()
-]
 
-
-def _active_providers():
+def active_providers():
+    """Resolved on every call, so keys added after startup are picked up without a restart."""
+    order = [
+        p.strip()
+        for p in os.getenv("PROVIDER_ORDER", "gemini,groq,openrouter,custom").split(",")
+        if p.strip()
+    ]
     active = []
-    for name in PROVIDER_ORDER:
+    for name in order:
         cfg = PROVIDERS.get(name)
         if not cfg:
             continue
-        key = os.getenv(cfg["key_env"])
-        model = os.getenv(cfg["model_env"]) or cfg["default_model"]
-        if key and cfg["base_url"] and model:
-            active.append((name, cfg["base_url"], key, model,
+        key = (os.getenv(cfg["key_env"]) or "").strip()
+        model = (os.getenv(cfg["model_env"]) or "").strip() or cfg["default_model"]
+        base_url = cfg["base_url"]
+        if name == "custom":
+            base_url = (os.getenv("CUSTOM_BASE_URL") or "").strip()
+        if key and base_url and model:
+            active.append((name, base_url, key, model,
                            cfg.get("attempts", 1), cfg.get("max_tokens", MAX_NEW_TOKENS)))
     return active
 
-
-ACTIVE = _active_providers()
-print("Active providers:", [f"{a[0]}:{a[3]}" for a in ACTIVE] or "none")
 
 # --------------------------------------------------------------------------- #
 # Prompt
@@ -192,7 +192,7 @@ def translate_text(text: str):
 
     messages = build_messages(text)
     attempts = []
-    for n, b, k, m, tries, mt in ACTIVE:
+    for n, b, k, m, tries, mt in active_providers():
         for _ in range(tries):
             attempts.append((f"{n}:{m}", lambda b=b, k=k, m=m, mt=mt: call_provider(b, k, m, messages, mt)))
     attempts.append(("local", lambda: call_local(messages)))
@@ -223,22 +223,26 @@ EXAMPLES = [
 ]
 
 
-def respond(message) -> str:
-    """Validate the input, translate it, and always return a displayable string."""
+def respond_with_status(message):
+    """Returns (text, ok). ok is True only when `text` is a real translation."""
     text = (message or "").strip()
 
     if not text:
-        return "Type a Hinglish sentence and I'll give you the Marathi."
+        return "Type a Hinglish sentence and I'll give you the Marathi.", False
     if len(text) > MAX_INPUT_CHARS:
-        return f"That's a bit long. Please keep it under {MAX_INPUT_CHARS} characters."
-    if not ACTIVE and not os.getenv("LOCAL_MODEL_ID"):
+        return f"That's a bit long. Please keep it under {MAX_INPUT_CHARS} characters.", False
+    if not active_providers() and not os.getenv("LOCAL_MODEL_ID"):
         return (
             "No translation backend is set up yet. Add at least one API key "
             "(GEMINI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY) to the app's secrets "
             "and reboot it."
-        )
+        ), False
 
     result = translate_text(text)
     if result is None:
-        return "Couldn't reach a translation model just now. Please try again in a moment."
-    return result
+        return "Couldn't reach a translation model just now. Please try again in a moment.", False
+    return result, True
+
+
+def respond(message) -> str:
+    return respond_with_status(message)[0]
