@@ -39,6 +39,7 @@ STYLE = """
   background: radial-gradient(circle at 12% 8%, #FFE066 0, transparent 38%),
               radial-gradient(circle at 92% 18%, #FFB3C7 0, transparent 34%),
               linear-gradient(180deg, #FFF8E1 0%, #FFEFF4 100%);
+  background-color: #FFF3D6; /* after the shorthand, or the shorthand would reset it */
 }
 header[data-testid="stHeader"] { background: transparent; }
 
@@ -51,7 +52,7 @@ header[data-testid="stHeader"] { background: transparent; }
   border: 3px solid #2D1B4E;
   box-shadow: 6px 6px 0 #FF5D73;
 }
-.hero-greet { font-size: 2.3rem; font-weight: 800; color: #FF5D73; line-height: 1.1; }
+.hero-greet { font-size: 2.3rem; font-weight: 800; color: #D6204A; line-height: 1.1; }
 .hero-mean  { font-size: 0.95rem; color: #7a6a99; margin-top: 0.1rem; }
 .hero-title { font-size: 1.5rem; font-weight: 700; color: #2D1B4E; margin-top: 0.7rem; }
 .hero-sub   { font-size: 1.05rem; color: #2D1B4E; }
@@ -91,6 +92,43 @@ section[data-testid="stSidebar"] { border-right: 3px solid #2D1B4E; }
   border-radius: 999px; border: 2px solid #2D1B4E; font-weight: 600;
 }
 .stButton > button:hover { background: #FFE066; color: #2D1B4E; }
+
+/* ---- Readability: pin every colour so the app looks the same in a light or dark browser.
+        (Without this, Streamlit's dark theme puts light text on the pastel background.) ---- */
+html, body, .stApp { color-scheme: light; }
+.stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+[data-testid="stMarkdownContainer"] p { color: #2D1B4E !important; }
+.stApp h1 *, .stApp h2 *, .stApp h3 *, .stApp h4 * { color: #2D1B4E !important; }
+header[data-testid="stHeader"], header[data-testid="stHeader"] * {
+  color: #2D1B4E !important; background-color: transparent !important;
+}
+[data-testid="stIconMaterial"], section[data-testid="stSidebar"] button, section[data-testid="stSidebar"] button * {
+  color: #2D1B4E !important;
+}
+section[data-testid="stSidebar"] .stButton > button, section[data-testid="stSidebar"] .stButton > button * { color: #2D1B4E !important; }
+
+.stButton > button { background: #FFFDF5 !important; color: #2D1B4E !important; }
+.stButton > button p { color: #2D1B4E !important; }
+.stButton > button:hover { background: #FFE066 !important; }
+
+section[data-testid="stSidebar"], section[data-testid="stSidebar"] > div { background: #FFE9F0 !important; }
+
+[data-testid="stChatMessage"] > div:first-child { background: #ffffff !important; }
+[data-testid="stChatMessage"] p { color: #2D1B4E !important; }
+
+[data-testid="stBottom"], [data-testid="stBottom"] > div { background: transparent !important; }
+[data-testid="stChatInput"] { background: #ffffff !important; border: 2px solid #2D1B4E !important; border-radius: 24px; }
+[data-testid="stChatInput"] > div { background: transparent !important; }
+[data-testid="stChatInput"] textarea {
+  background: transparent !important; color: #2D1B4E !important; -webkit-text-fill-color: #2D1B4E;
+}
+[data-testid="stChatInput"] textarea::placeholder { color: #6b5b8a !important; opacity: 1; }
+[data-testid="stChatInput"] button { background: #FF5D73 !important; color: #ffffff !important; }
+
+[data-testid="stToast"] {
+  background: #ffffff !important; border: 2px solid #2D1B4E; border-radius: 16px;
+}
+[data-testid="stToast"] * { color: #2D1B4E !important; }
 </style>
 """
 st.markdown(STYLE, unsafe_allow_html=True)
