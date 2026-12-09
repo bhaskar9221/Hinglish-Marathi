@@ -225,12 +225,15 @@ def call_provider(base_url: str, api_key: str, model: str, messages: list[dict],
     client = OpenAI(
         base_url=base_url, api_key=api_key, timeout=REQUEST_TIMEOUT, max_retries=0
     )
-    resp = client.chat.completions.create(
-        model=model,
-        messages=messages,
-        temperature=TEMPERATURE,
-        max_tokens=max_tokens,
-    )
+    kwargs = dict(model=model, messages=messages, max_tokens=max_tokens)
+    try:
+        resp = client.chat.completions.create(temperature=TEMPERATURE, **kwargs)
+    except Exception as err:
+        # Newer models (e.g. recent Gemini and reasoning models) reject sampling parameters.
+        # Retry once without temperature instead of failing over to a weaker provider.
+        if "temperature" not in str(err).lower() and "sampling" not in str(err).lower():
+            raise
+        resp = client.chat.completions.create(**kwargs)
     return resp.choices[0].message.content or ""
 
 
